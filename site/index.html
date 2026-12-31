@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vision-X — Diabetic Retinopathy Classification</title>
+  <meta name="description" content="Explore how two measured thresholds changed the decisions of a ResNet-18 classifier on 364 retinal images from APTOS 2019.">
+  <meta name="theme-color" content="#071e29">
+  <meta property="og:title" content="Vision-X — Diabetic Retinopathy Classification">
+  <meta property="og:description" content="An interactive study of missed cases and false positives across five grades of diabetic retinopathy.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="vision-x.css">
+  <script defer src="vision-x.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to study</a>
+<header id="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="mark.svg" width="40" height="40" alt="">Vision-X</a>
+    <nav id="links" aria-label="Study sections">
+      <a href="#thresholds">Thresholds</a>
+      <a href="#model">Model</a>
+      <a href="#training">Training</a>
+      <a href="#errors">Error analysis</a>
+      <a href="#methods">Methods</a>
+    </nav>
+    <a class="github" href="%%REPO%%">%%GIT%% GitHub %%UP%%</a>
+    <button class="menu" type="button" aria-controls="links" aria-expanded="false" aria-label="Navigation"><span></span><span></span></button>
+  </div>
+</header>
+<main id="main">
+  <section class="hero" aria-labelledby="title">
+    <div class="wrap lead">
+      <div class="intro">
+        <p class="kicker"><span></span> APTOS 2019 · Computer vision study</p>
+        <h1 id="title">Diabetic Retinopathy<br>Classification</h1>
+        <p class="dek">On 364 test images, lowering the ResNet-18 decision threshold caught five more referable images at the cost of eleven extra false positives.</p>
+        <div class="actions">
+          <a class="cta" href="#thresholds">Compare thresholds %%DOWN%%</a>
+          <a class="secondary" href="#methods">Read methods</a>
+        </div>
+      </div>
+      <figure class="fundus">
+        <div class="optic">
+          <img alt="Illustration of retinal vessels branching from the optic disc" src="retina.webp" width="1024" height="1024" fetchpriority="high">
+          <svg viewBox="0 0 500 500" aria-hidden="true">
+            <circle class="ticks" cx="250" cy="250" r="232"/>
+            <circle cx="250" cy="250" r="243" opacity=".22"/>
+            <circle cx="250" cy="250" r="222" opacity=".5"/>
+            <path d="M250 0v15M250 485v15M0 250h15M485 250h15"/>
+            <path class="highlight" d="M44 142A232 232 0 0 1 142 44 M358 456A232 232 0 0 0 456 358"/>
+            <path class="leader" d="M337 245L416 153H499M196 256L84 355H-5"/>
+            <g class="target"><circle cx="337" cy="245" r="10"/><circle cx="196" cy="256" r="10"/></g>
+            <g class="pin"><circle cx="337" cy="245" r="3"/><circle cx="196" cy="256" r="3"/></g>
+          </svg>
+          <span class="disc">Optic disc</span><span class="macula">Macula</span>
+        </div>
+        <figcaption>Retinal anatomy · Illustration</figcaption>
+      </figure>
+    </div>
+    <dl class="wrap headline" aria-label="Internal test results at the selected threshold">
+      <div><dt>ROC-AUC</dt><dd>%%AUC%%</dd></div>
+      <div><dt>Sensitivity</dt><dd>%%SENS%%</dd></div>
+      <div><dt>Specificity</dt><dd>%%SPEC%%</dd></div>
+      <div><dt>Test images</dt><dd>364</dd></div>
+    </dl>
+  </section>
+  <section class="wrap section" id="thresholds" aria-labelledby="compare">
+    <div class="heading">
+      <div>
+        <h2 id="compare">The threshold trade-off</h2>
+        <p>Switch between the two measured cutoffs to compare results on the same 364 test images.</p>
+      </div>
+      <fieldset class="switch" id="choices">
+        <legend class="sr">Test decision threshold</legend>
+        %%CHOICES%%
+      </fieldset>
+    </div>
+    <noscript>Both measured results are in the <a href="results/thresholds_test.csv">test results CSV</a>. Enable JavaScript for interactive comparison.</noscript>
+    <div id="readout" aria-live="polite" aria-atomic="true" class="sr"></div>
+    %%PANELS%%
+    <aside class="trade">
+      <div class="exchange"><b>5</b> fewer misses <span>for</span> <b>11</b> extra false positives</div>
+      <p>The selected cutoff raised sensitivity from 88.89% to 92.59%. It flagged 152 images for review, up from 136. The scores stayed the same, so ROC-AUC did too.</p>
+    </aside>
+    <details class="note"><summary>How was the threshold selected?</summary>
+      <p>On 362 validation images, the rule maximized specificity while requiring at least 95% sensitivity. Ties favored higher sensitivity. The exact cutoff was <code>%%EXACT%%</code>. Both test settings above use the original scores.</p>
+      <p>Validation sensitivity reached <b>96.03%</b> (145/151). On the test split it fell to <b>92.59%</b> (125/135), below the experimental target. The target has no clinical validation.</p>
+      <a href="results/thresholds_validation.csv" download>Validation results (CSV) %%DL%%</a>
+    </details>
+  </section>
+  <div class="tint">
+  <section class="wrap section" id="model" aria-labelledby="architecture">
+    <h2 id="architecture">Inside the classifier</h2>
+    <p class="lead-in">A pretrained ResNet-18 extracts visual features. Only the final layer learns from the APTOS training images.</p>
+    <ol class="pipeline">
+      <li><div class="stage-art crop"><img src="retina.webp" alt="" width="92" height="92" loading="lazy"></div>
+        <h3>Retinal image</h3><p>Preserve the aspect ratio, pad to 224&nbsp;×&nbsp;224 and normalize the RGB channels.</p></li>
+      <li><div class="stage-art">%%LAYERS%%</div>
+        <h3>Frozen ResNet-18</h3><p>Four residual stages use ImageNet weights. Batch normalization stays in evaluation mode.</p></li>
+      <li><div class="stage-art">%%HEAD%%</div>
+        <h3>Linear classifier</h3><p>512 features feed one output neuron. Its 512 weights and one bias are the 513 trainable parameters.</p></li>
+      <li><div class="stage-art">%%DECISION%%</div>
+        <h3>Binary decision</h3><p>Sigmoid maps the output to a score. Scores at or above the chosen cutoff count as referable.</p></li>
+    </ol>
+    <p class="caption">Grades 0–1 form the non-referable class. Grades 2–4 form the referable class. A negative flag can include mild disease.</p>
+  </section>
+  </div>
+  <section class="wrap section" id="training" aria-labelledby="learning">
+    <div class="heading"><div><h2 id="learning">Five epochs of training</h2>
+    <p>Validation loss fell each epoch. Epoch 5 had the lowest loss and supplied the test checkpoint.</p></div>
+    <a class="data-link" href="results/history.csv" download>Training history (CSV) %%DL%%</a></div>
+    <div class="charts">
+      %%CURVES%%
+    </div>
+    <div class="epoch-bar">
+      <div class="legend"><span>Training</span><span>Validation</span></div>
+      <fieldset class="epochs"><legend class="sr">Inspect an epoch on both charts</legend><span aria-hidden="true">Epoch</span>%%EPOCHS%%</fieldset>
+    </div>
+    <div class="sr" id="epoch-summary" aria-live="polite"></div>
+    <details class="note"><summary>View all five epochs as a table</summary>%%HISTORY%%</details>
+  </section>
+  <section class="wrap section line" id="errors" aria-labelledby="grades">
+    <div class="heading"><div><h2 id="grades">Where did the model struggle?</h2>
+      <p>Breaking down the binary decisions by the original grade reveals two different kinds of error.</p></div>
+      <a href="results/by_grade.csv" download class="data-link">Grade counts (CSV) %%DL%%</a></div>
+    <div class="grade-layout">
+      <figure class="grade-plot">
+        <figcaption>Errors within each grade</figcaption>
+        <div class="legend"><span>Default · 0.5000</span><span>Selected · 0.3299</span></div>
+        %%GRADES%%
+      </figure>
+      <div class="findings">
+        <h3>Most false positives were mild</h3>
+        <p>At the selected threshold, 23 of 27 false positives came from grade 1. The label definition puts these images in the same group as grade 0.</p>
+        <h3>Six grade 4 images were missed</h3>
+        <p>The lower cutoff recovered four grade 2 images and only one grade 4 image. All 16 grade 3 images were flagged, but this group was small.</p>
+        <p class="caption">Counts refer to images. No patient-level outcomes were measured.</p>
+      </div>
+    </div>
+  </section>
+  <section class="methods" id="methods" aria-labelledby="study">
+    <div class="wrap section method-grid">
+      <div><h2 id="study">Methods &amp; limits</h2><p>Internal evaluation on a pre-split APTOS 2019 collection.</p>
+      <a href="%%REPO%%" class="repo">%%GIT%% View on GitHub %%UP%%</a></div>
+      <div>
+        <details open><summary>Data and split integrity</summary>
+          <p>The <a href="https://www.kaggle.com/datasets/mariaherrerot/aptos2019">APTOS collection</a> contained 3,662 labeled images. SHA-256 checks identified 46 groups of identical files spanning splits. All 13 files in six groups with contradictory binary labels were excluded.</p>
+          <p>One copy of each remaining image was retained, with priority given to test, then validation, then training.</p>
+          <dl class="split"><div><dt>Training</dt><dd>2,802</dd></div><div><dt>Validation</dt><dd>362</dd></div><div><dt>Test</dt><dd>364</dd></div></dl>
+        </details>
+        <details><summary>Training and evaluation protocol</summary>
+          <p>The model trained on a Tesla T4 for five epochs with a batch size of 8, binary cross-entropy with logits, Adam at 0.001 and seed 42. Checkpoint selection used validation loss.</p>
+          <p>Sensitivity measures the share of referable images flagged. Specificity measures the share of non-referable images correctly excluded. ROC-AUC summarizes discrimination across score thresholds.</p>
+          <a href="results/thresholds_test.csv" download>Test results (CSV) %%DL%%</a>
+        </details>
+        <details open><summary>What this study cannot establish</summary>
+          <p>The threshold comparison followed a review of the initial test metrics. Only validation scores were used to select the cutoff, but the results remain exploratory.</p>
+          <p>Exact-file checks cannot rule out near-duplicates or images of the same person in different splits. Generalization to other populations and cameras needs independent evaluation.</p>
+        </details>
+      </div>
+    </div>
+    <footer class="wrap"><span>Vision-X</span><span>Research use only. No clinical validation.</span><a href="#top">Back to top ↑</a></footer>
+  </section>
+</main>
+</body>
+</html>
